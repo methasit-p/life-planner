@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Life Planner</title>
+  <meta name="description" content="All of my Google Calendars in one unified planner.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗓️</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">🗓️</span>
+      <div>
+        <h1>Life Planner</h1>
+        <p class="tagline" data-i18n="tagline"></p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="chip-btn" id="langBtn" title="Language / ภาษา">EN</button>
+      <button class="chip-btn" id="themeBtn" title="Theme">🌓</button>
+      <button class="chip-btn" id="settingsBtn" data-i18n="settings"></button>
+      <button class="primary-btn" id="authBtn"></button>
+    </div>
+  </header>
+
+  <div class="banner" id="banner" hidden></div>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <section class="card today-card">
+        <h2 data-i18n="today"></h2>
+        <p class="today-date" id="todayDate"></p>
+        <ul class="mini-list" id="todayList"></ul>
+      </section>
+
+      <section class="card">
+        <h2 data-i18n="upcoming"></h2>
+        <ul class="mini-list" id="upcomingList"></ul>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 data-i18n="calendars"></h2>
+          <button class="link-btn" id="toggleAllBtn" data-i18n="toggleAll"></button>
+        </div>
+        <div id="filters" class="filters"></div>
+      </section>
+    </aside>
+
+    <section class="main card">
+      <div class="toolbar">
+        <div class="nav">
+          <button class="icon-btn" id="prevBtn" aria-label="Previous">‹</button>
+          <button class="chip-btn" id="todayBtn" data-i18n="todayBtn"></button>
+          <button class="icon-btn" id="nextBtn" aria-label="Next">›</button>
+          <h2 class="range-title" id="rangeTitle"></h2>
+        </div>
+        <div class="toolbar-right">
+          <input type="search" id="searchBox" class="search" data-i18n-placeholder="search">
+          <div class="segmented" role="tablist">
+            <button data-view="month" data-i18n="month"></button>
+            <button data-view="week" data-i18n="week"></button>
+            <button data-view="agenda" data-i18n="agenda"></button>
+          </div>
+        </div>
+      </div>
+      <div id="loading" class="loading" hidden></div>
+      <div id="view" class="view"></div>
+    </section>
+  </main>
+
+  <div class="modal" id="eventModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <button class="modal-close" data-close aria-label="Close">×</button>
+      <div id="eventDetail"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="settingsModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <button class="modal-close" data-close aria-label="Close">×</button>
+      <h2 data-i18n="settings"></h2>
+      <label class="field">
+        <span data-i18n="clientIdLabel"></span>
+        <input type="text" id="clientIdInput" placeholder="1234567890-abc.apps.googleusercontent.com" spellcheck="false">
+      </label>
+      <p class="hint" data-i18n="clientIdHint"></p>
+      <div class="modal-actions">
+        <button class="chip-btn" id="clearClientBtn" data-i18n="clear"></button>
+        <button class="primary-btn" id="saveClientBtn" data-i18n="save"></button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer" data-i18n="footer"></footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
