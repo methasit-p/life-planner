@@ -5,7 +5,8 @@
 (() => {
   "use strict";
 
-  const SCOPE = "https://www.googleapis.com/auth/calendar.readonly";
+  // Read every calendar, and create / edit / delete events on calendars you own.
+  const SCOPE = "https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.events";
   const API = "https://www.googleapis.com/calendar/v3";
   const LS = {
     lang: "lp.lang", theme: "lp.theme", view: "lp.view",
@@ -28,6 +29,13 @@
       clientIdHint: "สร้างได้ที่ Google Cloud Console → APIs & Services → Credentials (ชนิด Web application) และเพิ่มที่อยู่เว็บนี้ใน Authorized JavaScript origins ค่านี้เก็บไว้ในเบราว์เซอร์นี้เท่านั้น",
       authError: "เข้าสู่ระบบไม่สำเร็จ: ", loadError: "โหลดบางปฏิทินไม่สำเร็จ: ",
       footer: "Life Planner · อ่านปฏิทินจาก Google โดยตรงในเบราว์เซอร์ ไม่มีการส่งข้อมูลไปที่อื่น",
+      newEvent: "＋ เพิ่มกิจกรรม", editEvent: "แก้ไขกิจกรรม", edit: "แก้ไข", del: "ลบ", confirmDelete: "ยืนยันการลบ?", cancel: "ยกเลิก",
+      fTitle: "ชื่อกิจกรรม", fCalendar: "ปฏิทิน", fTag: "สถานะ", tagNone: "ปกติ", tagBusy: "🔴 ไม่ว่าง", tagOff: "🟢 วันหยุด",
+      fAllDay: "ทั้งวัน", fStart: "เริ่ม", fEnd: "สิ้นสุด", fLocation: "สถานที่", fDesc: "รายละเอียด",
+      saving: "กำลังบันทึก…", saved: "บันทึกแล้ว ✓", deleted: "ลบแล้ว", saveError: "บันทึกไม่สำเร็จ: ",
+      readOnly: "ปฏิทินนี้แก้ไขไม่ได้ (เป็นของ Classroom หรือปฏิทินวันหยุด)", recurringNote: "กิจกรรมที่เกิดซ้ำ: การแก้ไขนี้มีผลกับครั้งนี้เท่านั้น",
+      endBeforeStart: "เวลาสิ้นสุดต้องไม่ก่อนเวลาเริ่ม", needTitle: "กรุณาใส่ชื่อกิจกรรม",
+      needWrite: "ต้องเข้าสู่ระบบใหม่อีกครั้งเพื่ออนุญาตให้แก้ไขปฏิทิน", demoEdit: "โหมดตัวอย่าง: การแก้ไขจะไม่ถูกบันทึกลง Google",
       kind: { busy: "ไม่ว่าง", dayoff: "วันหยุด", due: "กำหนดส่ง", exam: "สอบ", holiday: "วันหยุด", event: "กิจกรรม" },
     },
     en: {
@@ -43,6 +51,13 @@
       clientIdHint: "Create one in Google Cloud Console → APIs & Services → Credentials (type: Web application) and add this site's address under Authorized JavaScript origins. Stored only in this browser.",
       authError: "Sign-in failed: ", loadError: "Some calendars failed to load: ",
       footer: "Life Planner · reads Google Calendar directly in your browser; no data is sent anywhere else",
+      newEvent: "＋ New event", editEvent: "Edit event", edit: "Edit", del: "Delete", confirmDelete: "Really delete?", cancel: "Cancel",
+      fTitle: "Title", fCalendar: "Calendar", fTag: "Status", tagNone: "Normal", tagBusy: "🔴 Busy (ไม่ว่าง)", tagOff: "🟢 Day off (วันหยุด)",
+      fAllDay: "All day", fStart: "Start", fEnd: "End", fLocation: "Location", fDesc: "Description",
+      saving: "Saving…", saved: "Saved ✓", deleted: "Deleted", saveError: "Could not save: ",
+      readOnly: "This calendar is read-only (Classroom or holiday calendar)", recurringNote: "Repeating event: this change applies to this occurrence only",
+      endBeforeStart: "End can't be before start", needTitle: "Please enter a title",
+      needWrite: "Sign in again to allow editing your calendars", demoEdit: "Demo mode: changes are not saved to Google",
       kind: { busy: "Busy", dayoff: "Day off", due: "Due", exam: "Exam", holiday: "Holiday", event: "Event" },
     },
   };
@@ -95,12 +110,13 @@
     const group = cal.group;
     let title = (raw.summary || "(no title)").trim();
     let kind = "event";
+    let tag = "";
 
     const busy = /^🔴\s*ไม่ว่าง\s*[:：]\s*/u;
     const off = /^🟢\s*วันหยุด\s*[:：]\s*/u;
     const task = /^(assignment|quiz assignment|question|material|งาน|คำถาม|แบบทดสอบ)\s*[:：]\s*/iu;
-    if (busy.test(title)) { kind = "busy"; title = title.replace(busy, ""); }
-    else if (off.test(title)) { kind = "dayoff"; title = title.replace(off, ""); }
+    if (busy.test(title)) { kind = "busy"; tag = "busy"; title = title.replace(busy, ""); }
+    else if (off.test(title)) { kind = "dayoff"; tag = "dayoff"; title = title.replace(off, ""); }
     else if (task.test(title)) { kind = "due"; title = title.replace(task, ""); }
     else if (group === "holiday" || group === "world") kind = "holiday";
     else if (group === "classwork") kind = "due";
@@ -120,6 +136,8 @@
       title, kind, allDay, start, end,
       location: raw.location || "", description: desc,
       link: raw.htmlLink || "", classroomLink,
+      rawId: raw.id, rawSummary: raw.summary || "", tag, writable: !!cal.writable,
+      recurring: !!raw.recurringEventId,
     };
   }
 
@@ -213,7 +231,7 @@
       client_id: clientId(), scope: SCOPE,
       callback: (resp) => {
         if (resp.error) return showBanner(t("authError") + resp.error, "error");
-        state.token = { value: resp.access_token, expiresAt: Date.now() + (resp.expires_in - 30) * 1000 };
+        state.token = { value: resp.access_token, scope: resp.scope || "", expiresAt: Date.now() + (resp.expires_in - 30) * 1000 };
         sessionStorage.setItem(SS_TOKEN, JSON.stringify(state.token));
         state.demo = false; state.cache.clear();
         boot();
@@ -226,25 +244,29 @@
   function signIn() {
     if (!clientId()) { showBanner(t("needClientId"), "warn"); return openModal("settingsModal"); }
     if (!tokenClient && !initTokenClient()) return setTimeout(signIn, 400); // GIS script still loading
-    tokenClient.requestAccessToken({ prompt: state.token ? "" : "consent" });
+    // Ask again with consent when the saved sign-in was read-only (older version of the app).
+    tokenClient.requestAccessToken({ prompt: state.token && canWrite() ? "" : "consent" });
   }
 
   function signOut() {
     if (state.token && window.google) google.accounts.oauth2.revoke(state.token.value, () => {});
     state.token = null; sessionStorage.removeItem(SS_TOKEN);
-    state.demo = true; state.cache.clear();
+    state.demo = true; state.cache.clear(); state.demoData = null;
     boot();
   }
 
-  async function api(path, params = {}) {
+  async function api(path, params = {}, method = "GET", body) {
     if (!state.token || state.token.expiresAt < Date.now()) { state.token = null; throw new Error("expired"); }
     const url = new URL(API + path);
     Object.entries(params).forEach(([k, v]) => v != null && url.searchParams.set(k, v));
-    const r = await fetch(url, { headers: { Authorization: `Bearer ${state.token.value}` } });
+    const headers = { Authorization: `Bearer ${state.token.value}` };
+    if (body) headers["Content-Type"] = "application/json";
+    const r = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined });
     if (r.status === 401) { state.token = null; sessionStorage.removeItem(SS_TOKEN); throw new Error("expired"); }
     if (!r.ok) throw new Error(`${r.status} ${(await r.json().catch(() => ({}))).error?.message || ""}`);
-    return r.json();
+    return r.status === 204 ? null : r.json().catch(() => null);
   }
+  const canWrite = () => !!(state.token && (state.token.scope || "").includes("calendar.events"));
 
   async function loadCalendars() {
     const items = [];
@@ -254,7 +276,8 @@
       items.push(...res.items); pageToken = res.nextPageToken;
     } while (pageToken);
     state.calendars = items.map((c) => {
-      const cal = { id: c.id, name: c.summaryOverride || c.summary, primary: !!c.primary, summary: c.summary };
+      const cal = { id: c.id, name: c.summaryOverride || c.summary, primary: !!c.primary, summary: c.summary,
+        writable: c.accessRole === "owner" || c.accessRole === "writer" };
       cal.group = classifyCalendar(cal);
       if (cal.primary && /@/.test(cal.name)) cal.name = state.lang === "th" ? "ปฏิทินโรงเรียน" : "School calendar";
       if (cal.group === "classwork") cal.subject = subjectOf(cal.name);
@@ -292,16 +315,17 @@
 
   // ---------------------------------------------------------------- demo data
   function loadDemo() {
+    if (state.demoData) { state.calendars = state.demoData.calendars; state.events = state.demoData.events; return; }
     const T = startOfDay(new Date());
     const at = (days, h, m = 0) => { const d = addDays(T, days); d.setHours(h, m); return d; };
     const cals = [
-      { id: "demo-school", name: state.lang === "th" ? "ปฏิทินโรงเรียน" : "School calendar", group: "school" },
+      { id: "demo-school", name: state.lang === "th" ? "ปฏิทินโรงเรียน" : "School calendar", group: "school", writable: true, primary: true },
       { id: "demo-chem", name: "เคมี 407", group: "classwork", subject: subjectOf("เคมี") },
       { id: "demo-phys", name: "Physics 4/7", group: "classwork", subject: subjectOf("Physics") },
       { id: "demo-comp", name: "วิทยาการคำนวณ2", group: "classwork", subject: subjectOf("วิทยาการคำนวณ2") },
-      { id: "demo-module", name: "ปฏิทิน MODULE", group: "courses" },
-      { id: "demo-me", name: "My Calendar", group: "personal" },
-      { id: "demo-family", name: "ครอบครัว", group: "family" },
+      { id: "demo-module", name: "ปฏิทิน MODULE", group: "courses", writable: true },
+      { id: "demo-me", name: "My Calendar", group: "personal", writable: true },
+      { id: "demo-family", name: "ครอบครัว", group: "family", writable: true },
       { id: "th.th#demo", name: "วันหยุดในไทย", group: "holiday" },
       { id: "demo-de", name: "Holidays in Germany", group: "world" },
     ];
@@ -328,6 +352,7 @@
       if (en) ev.titleEn = en;
       return ev;
     });
+    state.demoData = { calendars: state.calendars, events: state.events };
   }
 
   // ---------------------------------------------------------------- rendering helpers
@@ -394,7 +419,7 @@
     $("#view").innerHTML = `<div class="week">${[...Array(7)].map((_, i) => {
       const d = addDays(s, i);
       const evs = eventsOn(d, list);
-      return `<div class="wcol ${sameDay(d, today) ? "is-today" : ""}">
+      return `<div class="wcol ${sameDay(d, today) ? "is-today" : ""}" data-day="${+d}">
         <div class="whead"><span>${esc(fmt(d, { weekday: "short" }))}</span><b>${d.getDate()}</b></div>
         <div class="wbody">${evs.map((e) => chip(e, false)).join("") || '<span class="empty-dot">·</span>'}</div>
       </div>`;
@@ -455,6 +480,7 @@
     document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
     $("#langBtn").textContent = state.lang === "th" ? "EN" : "ไทย";
     $("#authBtn").textContent = state.demo ? t("signIn") : t("signOut");
+    $("#newEventBtn").hidden = !writableCals().length;
     $("#loading").textContent = t("loading");
   }
 
@@ -483,7 +509,9 @@
       ${e.location ? `<p>📍 ${esc(e.location)}</p>` : ""}
       ${desc ? `<p class="detail-desc">${esc(desc)}</p>` : ""}
       <p class="muted">${esc(t("from"))}: ${esc(e.calendarName)}</p>
+      ${e.writable ? "" : `<p class="hint">🔒 ${esc(t("readOnly"))}</p>`}
       <div class="modal-actions">
+        ${e.writable ? `<button class="chip-btn danger" data-delete="${esc(e.id)}">${esc(t("del"))}</button><button class="chip-btn" data-edit="${esc(e.id)}">✏️ ${esc(t("edit"))}</button>` : ""}
         ${e.classroomLink ? `<a class="chip-btn" target="_blank" rel="noopener" href="${esc(e.classroomLink)}">${esc(t("openClassroom"))}</a>` : ""}
         ${e.link ? `<a class="primary-btn" target="_blank" rel="noopener" href="${esc(e.link)}">${esc(t("openInGoogle"))}</a>` : ""}
       </div>`;
@@ -495,6 +523,143 @@
   function showBanner(msg, type = "info") {
     const b = $("#banner");
     b.textContent = msg; b.className = `banner banner-${type}`; b.hidden = !msg;
+  }
+
+
+  // ---------------------------------------------------------------- editing
+  // Create / edit / delete events on calendars you own. Classroom and holiday
+  // calendars are read-only in Google, so they never offer these buttons.
+  const TAG_PREFIX = { busy: "🔴 ไม่ว่าง: ", dayoff: "🟢 วันหยุด: " };
+  const pad = (n) => String(n).padStart(2, "0");
+  const dateVal = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const timeVal = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const writableCals = () => state.calendars.filter((c) => c.writable);
+  let editing = null; // the event being edited, or null for a new one
+
+  function defaultCalendarId() {
+    const ws = writableCals();
+    const last = localStorage.getItem("lp.lastCalendar");
+    return (ws.find((c) => c.id === last) || ws.find((c) => c.group === "personal") || ws[0] || {}).id;
+  }
+
+  function openEditor(ev, day) {
+    if (!state.demo && !canWrite()) { showBanner(t("needWrite"), "warn"); return signIn(); }
+    if (!writableCals().length) return;
+    editing = ev || null;
+    const f = $("#editForm");
+    f.reset();
+    $("#editHeading").textContent = ev ? t("editEvent") : t("newEvent").replace(/^＋\s*/, "");
+    $("#fCalendar").innerHTML = writableCals().map((c) => `<option value="${esc(c.id)}">${GROUPS[c.group].icon} ${esc(c.name)}</option>`).join("");
+    let start, end, allDay;
+    if (ev) {
+      start = ev.start; end = ev.end; allDay = ev.allDay;
+      f.elements.evTitle.value = ev.rawSummary.replace(/^🔴\s*ไม่ว่าง\s*[:：]\s*|^🟢\s*วันหยุด\s*[:：]\s*/u, "") || ev.title; f.elements.calendar.value = ev.calendarId; f.elements.tag.value = ev.tag || "";
+      f.elements.location.value = ev.location; f.elements.description.value = ev.description;
+    } else {
+      const base = day ? new Date(day) : new Date();
+      start = new Date(base); start.setHours(day && !sameDay(base, new Date()) ? 9 : new Date().getHours() + 1, 0, 0, 0);
+      end = new Date(+start + 3600e3); allDay = false;
+      f.elements.calendar.value = defaultCalendarId();
+    }
+    f.elements.allDay.checked = allDay;
+    f.elements.startDate.value = dateVal(start); f.elements.endDate.value = dateVal(end);
+    f.elements.startTime.value = allDay ? "09:00" : timeVal(start); f.elements.endTime.value = allDay ? "10:00" : timeVal(end);
+    f.elements.calendar.disabled = !!(ev && ev.recurring);
+    $("#recurringNote").hidden = !(ev && ev.recurring);
+    $("#demoNote").hidden = !state.demo;
+    $("#deleteBtn").hidden = !ev;
+    $("#deleteBtn").textContent = t("del"); delete $("#deleteBtn").dataset.armed;
+    $("#formError").textContent = "";
+    syncAllDay();
+    closeModals(); openModal("editModal");
+    f.elements.evTitle.focus();
+  }
+
+  function syncAllDay() {
+    const on = $("#editForm").elements.allDay.checked;
+    document.querySelectorAll(".time-input").forEach((el) => { el.hidden = on; });
+  }
+
+  function readForm() {
+    const f = $("#editForm");
+    const title = f.elements.evTitle.value.trim();
+    if (!title) throw new Error(t("needTitle"));
+    const allDay = f.elements.allDay.checked;
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    let start, end;
+    if (allDay) {
+      if (f.elements.endDate.value < f.elements.startDate.value) throw new Error(t("endBeforeStart"));
+      const endEx = dateVal(addDays(parseDate(f.elements.endDate.value), 1)); // Google wants an exclusive end date
+      start = { date: f.elements.startDate.value, dateTime: null, timeZone: null };
+      end = { date: endEx, dateTime: null, timeZone: null };
+    } else {
+      const s = new Date(`${f.elements.startDate.value}T${f.elements.startTime.value}`);
+      const e = new Date(`${f.elements.endDate.value}T${f.elements.endTime.value}`);
+      if (e < s) throw new Error(t("endBeforeStart"));
+      start = { dateTime: s.toISOString(), timeZone: tz, date: null };
+      end = { dateTime: e.toISOString(), timeZone: tz, date: null };
+    }
+    return {
+      calendarId: f.elements.calendar.value,
+      body: {
+        summary: (TAG_PREFIX[f.elements.tag.value] || "") + title,
+        location: f.elements.location.value.trim(), description: f.elements.description.value,
+        start, end,
+        // Day-off entries don't block your time, just like the school calendar marks them.
+        transparency: f.elements.tag.value === "dayoff" ? "transparent" : "opaque",
+      },
+    };
+  }
+
+  async function saveEvent() {
+    let data;
+    try { data = readForm(); } catch (err) { $("#formError").textContent = err.message; return; }
+    const { calendarId, body } = data;
+    localStorage.setItem("lp.lastCalendar", calendarId);
+    const btn = $("#saveEventBtn"); btn.disabled = true; btn.textContent = t("saving");
+    try {
+      if (state.demo) demoSave(calendarId, body);
+      else if (editing) {
+        let rawId = editing.rawId;
+        if (calendarId !== editing.calendarId) {
+          const moved = await api(`/calendars/${encodeURIComponent(editing.calendarId)}/events/${encodeURIComponent(rawId)}/move`, { destination: calendarId }, "POST");
+          rawId = moved.id;
+        }
+        await api(`/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(rawId)}`, {}, "PATCH", body);
+      } else {
+        await api(`/calendars/${encodeURIComponent(calendarId)}/events`, {}, "POST", body);
+      }
+      closeModals(); state.cache.clear(); await refresh(); toast(t("saved"));
+    } catch (err) {
+      $("#formError").textContent = t("saveError") + (err.message === "expired" ? t("needWrite") : err.message);
+    } finally { btn.disabled = false; btn.textContent = t("save"); }
+  }
+
+  async function deleteEvent(ev, btn) {
+    if (!btn.dataset.armed) { btn.dataset.armed = "1"; btn.textContent = t("confirmDelete"); return; }
+    btn.disabled = true;
+    try {
+      if (state.demo) state.events.splice(state.events.indexOf(ev), 1);
+      else await api(`/calendars/${encodeURIComponent(ev.calendarId)}/events/${encodeURIComponent(ev.rawId)}`, {}, "DELETE");
+      closeModals(); state.cache.clear(); await refresh(); toast(t("deleted"));
+    } catch (err) {
+      btn.textContent = t("saveError") + err.message;
+    } finally { btn.disabled = false; }
+  }
+
+  function demoSave(calendarId, body) {
+    const cal = state.calendars.find((c) => c.id === calendarId);
+    const strip = (x) => (x.date ? { date: x.date } : { dateTime: x.dateTime });
+    const raw = { id: editing ? editing.rawId : `new${Date.now()}`, summary: body.summary, location: body.location,
+      description: body.description, start: strip(body.start), end: strip(body.end) };
+    const ev = normalize(raw, cal);
+    if (editing) state.events[state.events.indexOf(editing)] = ev; else state.events.push(ev);
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    const el = $("#toast"); el.textContent = msg; el.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 2200);
   }
 
   // ---------------------------------------------------------------- boot + events
@@ -550,6 +715,12 @@
       if (v) localStorage.setItem(LS.clientId, v); else localStorage.removeItem(LS.clientId);
       tokenClient = null; closeModals(); boot();
     };
+    $("#newEventBtn").onclick = () => openEditor(null);
+    $("#editForm").onsubmit = (ev) => { ev.preventDefault(); saveEvent(); };
+    $("#editForm").elements.allDay.onchange = syncAllDay;
+    $("#editForm").elements.startDate.onchange = (ev) => {
+      const f = $("#editForm"); if (f.elements.endDate.value < ev.target.value) f.elements.endDate.value = ev.target.value;
+    };
     $("#clearClientBtn").onclick = () => { $("#clientIdInput").value = ""; };
     $("#searchBox").oninput = (ev) => { state.query = ev.target.value.trim(); render(); };
     $("#toggleAllBtn").onclick = () => {
@@ -568,11 +739,18 @@
       if (evBtn) return showEvent(evBtn.dataset.ev);
       const more = ev.target.closest(".more");
       if (more) { state.cursor = new Date(+more.dataset.day); state.view = "week"; return refresh(); }
+      const ed = ev.target.closest("[data-edit]");
+      if (ed) return openEditor(state.events.find((x) => x.id === ed.dataset.edit));
+      const del = ev.target.closest("[data-delete]");
+      if (del) return deleteEvent(state.events.find((x) => x.id === del.dataset.delete), del);
+      if (ev.target.closest("#deleteBtn")) return editing && deleteEvent(editing, ev.target.closest("#deleteBtn"));
+      const day = ev.target.closest(".cell[data-day], .wcol[data-day]");
+      if (day && writableCals().length) return openEditor(null, +day.dataset.day);
       if (ev.target.closest("[data-close]") || ev.target.classList.contains("modal")) closeModals();
     });
     document.addEventListener("keydown", (ev) => {
       if (ev.key === "Escape") closeModals();
-      if (ev.target.matches("input")) return;
+      if (ev.target.matches("input, textarea, select") || !$("#editModal").hidden) return;
       if (ev.key === "ArrowLeft") move(-1);
       if (ev.key === "ArrowRight") move(1);
       if (ev.key === "t") { state.cursor = startOfDay(new Date()); refresh(); }

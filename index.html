@@ -63,6 +63,7 @@
           <h2 class="range-title" id="rangeTitle"></h2>
         </div>
         <div class="toolbar-right">
+          <button class="primary-btn" id="newEventBtn" data-i18n="newEvent" hidden></button>
           <input type="search" id="searchBox" class="search" data-i18n-placeholder="search">
           <div class="segmented" role="tablist">
             <button data-view="month" data-i18n="month"></button>
@@ -82,6 +83,45 @@
       <div id="eventDetail"></div>
     </div>
   </div>
+
+  <div class="modal" id="editModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <button class="modal-close" data-close aria-label="Close">×</button>
+      <h2 id="editHeading"></h2>
+      <form id="editForm" class="form" autocomplete="off">
+        <label class="field"><span data-i18n="fTitle"></span><input name="evTitle" required maxlength="300"></label>
+        <div class="form-row">
+          <label class="field grow"><span data-i18n="fCalendar"></span><select name="calendar" id="fCalendar"></select></label>
+          <label class="field"><span data-i18n="fTag"></span>
+            <select name="tag">
+              <option value="" data-i18n="tagNone"></option>
+              <option value="busy" data-i18n="tagBusy"></option>
+              <option value="dayoff" data-i18n="tagOff"></option>
+            </select></label>
+        </div>
+        <label class="check"><input type="checkbox" name="allDay"> <span data-i18n="fAllDay"></span></label>
+        <div class="form-row">
+          <label class="field grow"><span data-i18n="fStart"></span>
+            <span class="dt"><input type="date" name="startDate" required><input type="time" name="startTime" class="time-input"></span></label>
+          <label class="field grow"><span data-i18n="fEnd"></span>
+            <span class="dt"><input type="date" name="endDate" required><input type="time" name="endTime" class="time-input"></span></label>
+        </div>
+        <label class="field"><span data-i18n="fLocation"></span><input name="location" maxlength="500"></label>
+        <label class="field"><span data-i18n="fDesc"></span><textarea name="description" rows="3"></textarea></label>
+        <p class="hint" id="recurringNote" data-i18n="recurringNote" hidden></p>
+        <p class="hint" id="demoNote" data-i18n="demoEdit" hidden></p>
+        <p class="form-error" id="formError" role="alert"></p>
+        <div class="modal-actions">
+          <button type="button" class="chip-btn danger" id="deleteBtn" hidden></button>
+          <span class="spacer"></span>
+          <button type="button" class="chip-btn" data-close data-i18n="cancel"></button>
+          <button type="submit" class="primary-btn" id="saveEventBtn" data-i18n="save"></button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" hidden></div>
 
   <div class="modal" id="settingsModal" hidden>
     <div class="modal-card" role="dialog" aria-modal="true">

@@ -190,3 +190,28 @@ button:active { transform: translateY(1px); }
   .toolbar-right { width: 100%; justify-content: space-between; }
   .range-title { font-size: 18px; }
 }
+
+/* ---------- editing */
+.form { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+.form-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.grow { flex: 1 1 180px; }
+.field select, .field textarea, .form .field input {
+  border: 1px solid var(--line); background: var(--soft); border-radius: 10px; padding: 9px 12px;
+  font-family: inherit; font-size: 14px; font-weight: 400; width: 100%; color: var(--ink);
+}
+.field textarea { resize: vertical; }
+.dt { display: flex; gap: 6px; }
+.dt input[type="time"] { max-width: 120px; }
+.check { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.check input { width: 18px; height: 18px; accent-color: var(--ink); }
+.form-error { color: #c92a2a; font-size: 13px; margin: 0; min-height: 1em; }
+.spacer { flex: 1; }
+.danger { color: #c92a2a; border-color: color-mix(in srgb, #c92a2a 40%, var(--line)); }
+.danger[data-armed] { background: #c92a2a; color: #fff; }
+.cell, .wcol { cursor: copy; }
+.cell .ev, .wcol .ev { cursor: pointer; }
+.toast {
+  position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 20;
+  background: var(--ink); color: var(--paper); padding: 10px 18px; border-radius: 999px; font-size: 14px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.25);
+}

@@ -25,6 +25,7 @@ Life Planner is a static web page (plain HTML, CSS and JavaScript, no build step
 - **Thai holidays appear once.** The Thai and English holiday calendars are merged into one event that carries both names.
 - **Thai / English** switch (Thai dates use the Buddhist year), light and dark themes, search, and per-calendar on/off filters that are remembered.
 - **Sidebar:** today's events and every deadline and exam in the next 3 weeks.
+- **Edit right in the site.** Click **＋ New event**, or click an empty spot on a day, to add an event. Click any event on a calendar you own to **edit** (title, calendar, time, all-day, location, details) or **delete** it. The **Status** menu adds the same `🔴 ไม่ว่าง:` / `🟢 วันหยุด:` prefix your school calendar already uses. Changes are saved to Google Calendar straight away. Classroom and holiday calendars are read-only in Google, so they show a 🔒 instead.
 - Keyboard: ← / → to move, `t` for today, `Esc` to close.
 
 Before you sign in, the page shows sample data (demo mode).
@@ -37,7 +38,7 @@ A static site cannot hold a secret, so the app uses Google's browser sign-in (Go
 2. Go to **APIs & Services → Library**, search **Google Calendar API**, and click **Enable**.
 3. Go to **APIs & Services → OAuth consent screen** (also called **Google Auth Platform**):
    - User type: **External**. App name: `Life Planner`. Add your email as support and developer contact.
-   - Scopes: add `.../auth/calendar.readonly`.
+   - Scopes (**Data access**): add `.../auth/calendar.readonly` and `.../auth/calendar.events`.
    - **Audience / Test users:** add `work.methasit.p@gmail.com` (and any other Google account you will sign in with). Leaving the app in *Testing* mode is fine for personal use.
 4. Go to **APIs & Services → Credentials → Create credentials → OAuth client ID**:
    - Application type: **Web application**.
@@ -48,7 +49,7 @@ A static site cannot hold a secret, so the app uses Google's browser sign-in (Go
    - **For every device:** paste it into `config.js` (`clientId: "…"`) and commit. A client ID is not a secret, so this is safe even in a public repository.
 6. Click **Sign in with Google**. Google will warn that the app is unverified, because it is your own test app: click **Continue**.
 
-The app only asks for **read-only** access to your calendars. Sign-in lasts about an hour, then click Sign in again.
+The app asks to **read** all your calendars and to **create, edit and delete events** (it can't delete or share whole calendars). Sign-in lasts about an hour, then click Sign in again. If you signed in before editing was added, sign out and in once so Google asks for the new permission.
 
 ## Run locally
 
@@ -61,7 +62,7 @@ python3 -m http.server 8000
 
 - `index.html`: page layout
 - `styles.css`: the unified look (colours, chips, views)
-- `app.js`: sign-in, Calendar API calls, the normalising rules (`classifyCalendar`, `normalize`, `SUBJECTS`) and the views
+- `app.js`: sign-in, Calendar API calls, the normalising rules (`classifyCalendar`, `normalize`, `SUBJECTS`), the views and the event editor
 - `config.js`: your client ID
 
 To change how a calendar is grouped or what a subject is called, edit `classifyCalendar` or `SUBJECTS` in `app.js`.
@@ -71,5 +72,7 @@ To change how a calendar is grouped or what a subject is called, edit `classifyC
 ### สรุปภาษาไทย
 
 Life Planner รวมทุกปฏิทิน Google ของคุณไว้ในหน้าเดียว ใช้สีและไอคอนเดียวกันตามประเภท (โรงเรียน, งาน Classroom, คอร์ส/มหาวิทยาลัย, ส่วนตัว, ครอบครัว, วันหยุด) ตัดคำนำหน้าอย่าง `🔴 ไม่ว่าง:` และ `Assignment:` ให้อ่านง่าย และแสดงกำหนดส่งกับวันสอบที่ใกล้เข้ามาไว้ด้านข้าง
+
+เพิ่ม แก้ไข และลบกิจกรรมได้ในเว็บเลย (กด **＋ เพิ่มกิจกรรม** หรือคลิกที่ช่องวัน) ใช้ได้กับปฏิทินของคุณเอง ส่วนปฏิทิน Classroom และวันหยุดแก้ไขไม่ได้
 
 ก่อนใช้งานครั้งแรก ต้องสร้าง Google OAuth Client ID หนึ่งครั้งตามขั้นตอนด้านบน แล้ววางในหน้า **ตั้งค่า** ของเว็บ
