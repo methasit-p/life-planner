@@ -22,6 +22,7 @@ Life Planner is a static web page (plain HTML, CSS and JavaScript, no build step
   | 🌍 World holidays | Holidays in Germany and other countries | grey |
 
 - **Clean titles.** `🔴 ไม่ว่าง: …` becomes the title with a **Busy** tag, `🟢 วันหยุด: …` becomes a **Day off**, `Assignment: …` from Classroom becomes a 📌 deadline tagged with its subject (⚗️ Chemistry, 🧲 Physics, 🧬 Biology, 💻 Computing, 🔭 Astronomy, 🛠️ Project). Anything with สอบ / exam / quiz is marked 📝 **Exam**.
+- **Routines sit at the bottom.** Anything that repeats the same way (a Google repeating event, or the same title at the same time on 3 or more days, like Thai music practice Mon–Fri 16:40–18:30) is drawn as one continuous bar along the bottom of each day in Month and Week view, and listed last in Agenda and Today.
 - **Thai holidays appear once.** The Thai and English holiday calendars are merged into one event that carries both names.
 - **Thai / English** switch (Thai dates use the Buddhist year), light and dark themes, search, and per-calendar on/off filters that are remembered.
 - **Sidebar:** today's events and every deadline and exam in the next 3 weeks.
