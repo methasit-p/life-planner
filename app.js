@@ -69,7 +69,7 @@
     school:    { th: "โรงเรียน",           en: "School",          color: "#e5484d", icon: "🏫" },
     classwork: { th: "งานในชั้นเรียน",       en: "Classwork",       color: "#7c5cff", icon: "📚" },
     courses:   { th: "คอร์ส & มหาวิทยาลัย",  en: "Courses & Uni",   color: "#0b84e8", icon: "🎓" },
-    personal:  { th: "ส่วนตัว",             en: "Personal",        color: "#f08c00", icon: "✨" },
+    personal:  { th: "My Calendar",        en: "My Calendar",     color: "#f08c00", icon: "✨" },
     family:    { th: "ครอบครัว",            en: "Family",          color: "#d6409f", icon: "🏠" },
     holiday:   { th: "วันหยุดไทย",          en: "Thai holidays",   color: "#2f9e44", icon: "🇹🇭" },
     world:     { th: "วันหยุดต่างประเทศ",     en: "World holidays",  color: "#868e96", icon: "🌍" },
@@ -594,7 +594,7 @@
   function defaultCalendarId() {
     const ws = writableCals();
     const last = localStorage.getItem("lp.lastCalendar");
-    return (ws.find((c) => c.id === last) || ws.find((c) => c.group === "personal") || ws[0] || {}).id;
+    return (ws.find((c) => c.id === last) || ws.find((c) => /^my calendar$/i.test(c.name)) || ws.find((c) => c.group === "personal") || ws[0] || {}).id;
   }
 
   function openEditor(ev, day) {
