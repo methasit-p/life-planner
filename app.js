@@ -138,6 +138,7 @@
       link: raw.htmlLink || "", classroomLink,
       rawId: raw.id, rawSummary: raw.summary || "", tag, writable: !!cal.writable,
       recurring: !!raw.recurringEventId,
+      repeats: false, seriesKey: "", // set by markRepeating()
     };
   }
 
@@ -159,6 +160,23 @@
       if (en) { used.add(en); th.titleEn = en.title; }
     });
     return events.filter((e) => !used.has(e));
+  }
+
+  // "Routine" events: anything that repeats the same way, either a real Google
+  // repeating event or the same title at the same time entered on 3+ days.
+  // These are drawn as a continuous bar along the bottom of each day.
+  function markRepeating(events) {
+    const tod = (d) => `${d.getHours()}:${d.getMinutes()}`;
+    const days = new Map();
+    events.forEach((e) => {
+      e.seriesKey = `${e.calendarId}|${e.title}|${e.allDay ? "allday" : `${tod(e.start)}-${tod(e.end)}`}`;
+      if (!days.has(e.seriesKey)) days.set(e.seriesKey, new Set());
+      days.get(e.seriesKey).add(dayKey(e.start));
+    });
+    events.forEach((e) => {
+      const skip = e.kind === "holiday" || e.kind === "dayoff";
+      e.repeats = !skip && (e.recurring || (!e.allDay && days.get(e.seriesKey).size >= 3));
+    });
   }
 
   // ---------------------------------------------------------------- state
@@ -205,6 +223,7 @@
       .sort(eventSort);
   }
   function eventSort(a, b) {
+    if (a.repeats !== b.repeats) return a.repeats ? 1 : -1; // routines go last
     if (a.allDay !== b.allDay) return a.allDay ? -1 : 1;
     return a.start - b.start || GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group);
   }
@@ -345,10 +364,16 @@
       ["th.th#demo", "วันรัฐธรรมนูญ", addDays(T, 3), addDays(T, 3), true, "Constitution Day"],
       ["demo-de", "2. Advent", addDays(T, 7), addDays(T, 7), true],
     ];
+    // A routine: Thai music practice, Mon–Fri 16:40–18:30 (a repeating event).
+    for (let i = -10; i < 35; i++) {
+      const d = addDays(T, i);
+      if (d.getDay() === 0 || d.getDay() === 6) continue;
+      raw.push(["demo-me", "ซ้อมดนตรีไทย", at(i, 16, 40), at(i, 18, 30), false, null, "practice"]);
+    }
     state.calendars = cals;
-    state.events = raw.map(([cid, summary, s, e, allDay, en], i) => {
+    state.events = raw.map(([cid, summary, s, e, allDay, en, series], i) => {
       const toG = (d) => (allDay ? { date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` } : { dateTime: d.toISOString() });
-      const ev = normalize({ id: `d${i}`, summary, start: toG(s), end: toG(allDay ? addDays(e, 1) : e) }, by[cid]);
+      const ev = normalize({ id: `d${i}`, summary, start: toG(s), end: toG(allDay ? addDays(e, 1) : e), recurringEventId: series || undefined }, by[cid]);
       if (en) ev.titleEn = en;
       return ev;
     });
@@ -391,6 +416,28 @@
     </button></li>`;
   }
 
+  // Routine bars for one row of days (a month week or the week view). Each
+  // series keeps the same lane across the row, so its bar lines up into one
+  // continuous line from day to day, and its label shows where a run begins.
+  function routineLanes(days, list) {
+    const perDay = days.map((d) => eventsOn(d, list).filter((e) => e.repeats));
+    const order = [];
+    perDay.flat().forEach((e) => { if (!order.includes(e.seriesKey)) order.push(e.seriesKey); });
+    return days.map((d, i) => {
+      if (!order.length) return "";
+      const bars = order.map((key) => {
+        const e = perDay[i].find((x) => x.seriesKey === key);
+        if (!e) return '<span class="rbar rbar-gap"></span>';
+        const left = i > 0 && perDay[i - 1].some((x) => x.seriesKey === key);
+        const right = i < days.length - 1 && perDay[i + 1].some((x) => x.seriesKey === key);
+        const label = left ? "" : `${e.allDay ? "" : `<span class="chip-time">${esc(fmtTime(e.start))}</span>`}<span class="rbar-title">${esc(titleOf(e))}</span>`;
+        return `<button class="rbar ${left ? "cont-l" : ""} ${right ? "cont-r" : ""}" style="--c:${GROUPS[e.group].color}"
+          data-ev="${esc(e.id)}" title="${esc(`${timeLabel(e)} · ${titleOf(e)}`)}">${label}</button>`;
+      }).join("");
+      return `<div class="routines">${bars}</div>`;
+    });
+  }
+
   // ---------------------------------------------------------------- views
   function renderMonth() {
     const [s] = visibleRange();
@@ -398,15 +445,19 @@
     const today = new Date();
     const list = filtered();
     const heads = [...Array(7)].map((_, i) => `<div class="dow">${esc(fmt(addDays(s, i), { weekday: "short" }))}</div>`).join("");
+    const lanes = [];
+    for (let w = 0; w < 6; w++) lanes.push(...routineLanes([...Array(7)].map((_, i) => addDays(s, w * 7 + i)), list));
     const cells = [...Array(42)].map((_, i) => {
       const d = addDays(s, i);
-      const evs = eventsOn(d, list);
+      const all = eventsOn(d, list);
+      const evs = all.filter((e) => !e.repeats);
       const max = 3;
-      const holiday = evs.some((e) => e.kind === "dayoff" || e.kind === "holiday");
+      const holiday = all.some((e) => e.kind === "dayoff" || e.kind === "holiday");
       return `<div class="cell ${d.getMonth() !== month ? "out" : ""} ${sameDay(d, today) ? "is-today" : ""} ${holiday ? "is-holiday" : ""}" data-day="${+d}">
         <div class="cell-num">${d.getDate()}</div>
         ${evs.slice(0, max).map((e) => chip(e, true)).join("")}
         ${evs.length > max ? `<button class="more" data-day="${+d}">${esc(t("more").replace("{n}", evs.length - max))}</button>` : ""}
+        ${lanes[i]}
       </div>`;
     }).join("");
     $("#view").innerHTML = `<div class="month">${heads}${cells}</div>`;
@@ -416,12 +467,15 @@
     const [s] = visibleRange();
     const today = new Date();
     const list = filtered();
-    $("#view").innerHTML = `<div class="week">${[...Array(7)].map((_, i) => {
-      const d = addDays(s, i);
-      const evs = eventsOn(d, list);
+    const days = [...Array(7)].map((_, i) => addDays(s, i));
+    const lanes = routineLanes(days, list);
+    $("#view").innerHTML = `<div class="week">${days.map((d, i) => {
+      const all = eventsOn(d, list);
+      const evs = all.filter((e) => !e.repeats);
       return `<div class="wcol ${sameDay(d, today) ? "is-today" : ""}" data-day="${+d}">
         <div class="whead"><span>${esc(fmt(d, { weekday: "short" }))}</span><b>${d.getDate()}</b></div>
-        <div class="wbody">${evs.map((e) => chip(e, false)).join("") || '<span class="empty-dot">·</span>'}</div>
+        <div class="wbody">${evs.map((e) => chip(e, false)).join("") || (all.length ? "" : '<span class="empty-dot">·</span>')}</div>
+        ${lanes[i]}
       </div>`;
     }).join("")}</div>`;
   }
@@ -485,6 +539,7 @@
   }
 
   function render() {
+    markRepeating(state.events);
     renderStatic(); renderTitle(); renderSidebar();
     ({ month: renderMonth, week: renderWeek, agenda: renderAgenda })[state.view]();
   }
