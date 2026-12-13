@@ -8,7 +8,7 @@ Life Planner is a static web page (plain HTML, CSS and JavaScript, no build step
 
 ## What it does
 
-- **Merges every calendar** you have in Google Calendar (school, Classroom classes, MODULE, Ramkhamhaeng, family, personal, Thai and German holidays) into one Month, Week or Agenda view.
+- **Merges every calendar** you have in Google Calendar (school, Classroom classes, MODULE, Ramkhamhaeng, family, My Calendar, Thai and German holidays) into one Month, Week or Agenda view.
 - **One unified format.** Each calendar is sorted into a group, and each group always has the same colour and icon:
 
   | Group | Calendars | Colour |
@@ -16,7 +16,7 @@ Life Planner is a static web page (plain HTML, CSS and JavaScript, no build step
   | 🏫 School | primary calendar (school activities) | red |
   | 📚 Classwork | every Google Classroom calendar | purple |
   | 🎓 Courses & Uni | ปฏิทิน MODULE, ปฏิทินมหาวิทยาลัยรามคำแหง | blue |
-  | ✨ Personal | My Calendar and other calendars of your own | orange |
+  | ✨ My Calendar | My Calendar and other calendars of your own | orange |
   | 🏠 Family | ครอบครัว | pink |
   | 🇹🇭 Thai holidays | วันหยุดในไทย + Holidays in Thailand | green |
   | 🌍 World holidays | Holidays in Germany and other countries | grey |
@@ -72,7 +72,7 @@ To change how a calendar is grouped or what a subject is called, edit `classifyC
 
 ### สรุปภาษาไทย
 
-Life Planner รวมทุกปฏิทิน Google ของคุณไว้ในหน้าเดียว ใช้สีและไอคอนเดียวกันตามประเภท (โรงเรียน, งาน Classroom, คอร์ส/มหาวิทยาลัย, ส่วนตัว, ครอบครัว, วันหยุด) ตัดคำนำหน้าอย่าง `🔴 ไม่ว่าง:` และ `Assignment:` ให้อ่านง่าย และแสดงกำหนดส่งกับวันสอบที่ใกล้เข้ามาไว้ด้านข้าง
+Life Planner รวมทุกปฏิทิน Google ของคุณไว้ในหน้าเดียว ใช้สีและไอคอนเดียวกันตามประเภท (โรงเรียน, งาน Classroom, คอร์ส/มหาวิทยาลัย, My Calendar, ครอบครัว, วันหยุด) ตัดคำนำหน้าอย่าง `🔴 ไม่ว่าง:` และ `Assignment:` ให้อ่านง่าย และแสดงกำหนดส่งกับวันสอบที่ใกล้เข้ามาไว้ด้านข้าง
 
 เพิ่ม แก้ไข และลบกิจกรรมได้ในเว็บเลย (กด **＋ เพิ่มกิจกรรม** หรือคลิกที่ช่องวัน) ใช้ได้กับปฏิทินของคุณเอง ส่วนปฏิทิน Classroom และวันหยุดแก้ไขไม่ได้
 
