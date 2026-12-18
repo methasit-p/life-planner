@@ -46,19 +46,22 @@ jobs:
       - name: Signing key
         env:
           KEYSTORE_B64: ${{ secrets.PACKLIST_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.PACKLIST_KEYSTORE_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/packlist.jks"
             echo "PACKLIST_KEYSTORE=$RUNNER_TEMP/packlist.jks" >> "$GITHUB_ENV"
+            echo "PACKLIST_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
           else
-            echo "::warning::No PACKLIST_KEYSTORE_B64 secret: signing with this run's debug key, so installing an update needs an uninstall first."
+            # The repo's own key (see packlist-app/signing/README.md).
+            echo "PACKLIST_KEYSTORE=$GITHUB_WORKSPACE/packlist-app/signing/packlist.jks" >> "$GITHUB_ENV"
+            echo "PACKLIST_KEYSTORE_PASSWORD=packlist-signing" >> "$GITHUB_ENV"
           fi
 
       - name: Build APK
         working-directory: packlist-app/android
         env:
           VERSION_CODE: ${{ github.run_number }}
-          PACKLIST_KEYSTORE_PASSWORD: ${{ secrets.PACKLIST_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
