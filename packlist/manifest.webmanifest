@@ -1,0 +1,16 @@
+{
+  "name": "ของต้องเอาไป",
+  "short_name": "ของต้องเอาไป",
+  "description": "เช็กลิสต์ของที่ต้องเตรียมไปแต่ละวัน พร้อมเตือนถ้ายังเก็บไม่ครบ",
+  "lang": "th",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3eee3",
+  "theme_color": "#f3eee3",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

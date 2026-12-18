@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ของต้องเอาไป</title>
+  <meta name="theme-color" content="#f3eee3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#191714" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Sriracha&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <main id="screen-day" class="screen">
+    <header class="day-head">
+      <div>
+        <p class="eyebrow" id="day-eyebrow">พรุ่งนี้</p>
+        <h1 id="day-title">—</h1>
+      </div>
+      <button class="ghost" id="btn-jump-today" hidden>กลับวันนี้</button>
+    </header>
+
+    <nav class="strip" id="day-strip" aria-label="เลือกวัน"></nav>
+
+    <section id="day-body"></section>
+  </main>
+
+  <main id="screen-lists" class="screen" hidden>
+    <header class="page-head">
+      <h1>ลิสต์ทั้งหมด</h1>
+      <button class="solid" id="btn-new-list">+ ลิสต์ใหม่</button>
+    </header>
+    <div id="lists-body"></div>
+  </main>
+
+  <main id="screen-settings" class="screen" hidden>
+    <header class="page-head"><h1>เตือน</h1></header>
+
+    <section class="block">
+      <div class="row-between">
+        <div>
+          <p class="label">แจ้งเตือนบนเครื่อง</p>
+          <p class="hint" id="perm-state">ยังไม่ได้เปิด</p>
+        </div>
+        <button class="solid" id="btn-perm">เปิด</button>
+      </div>
+    </section>
+
+    <section class="block">
+      <p class="label">เวลาที่ให้เตือน</p>
+      <p class="hint">เตือนเฉพาะตอนที่ยังเก็บของไม่ครบ ถ้าติ๊กครบแล้วจะเงียบ</p>
+      <ul class="reminders" id="reminders"></ul>
+      <button class="ghost" id="btn-add-reminder">+ เพิ่มเวลา</button>
+    </section>
+
+    <section class="block">
+      <p class="label">ลองดู</p>
+      <button class="ghost" id="btn-test">ส่งแจ้งเตือนทดสอบ</button>
+    </section>
+
+    <section class="block note">
+      <p class="label">ให้เตือนได้แม้ไม่ได้เปิดแอป</p>
+      <ol>
+        <li>เปิดหน้านี้ใน Chrome แล้วกด ⋮ → <b>เพิ่มลงในหน้าจอหลัก</b> (หรือ "ติดตั้งแอป")</li>
+        <li>ตั้งค่าเครื่อง → แอป → Chrome → แบตเตอรี่ → <b>ไม่จำกัด</b></li>
+      </ol>
+      <p class="hint">Android จะปลุกแอปเป็นระยะ ๆ เพื่อเช็กเวลาเตือน แต่เครื่องเป็นคนเลือกจังหวะเอง บางครั้งอาจช้าไปหน่อย ส่วนการเตือนบ่ายสองโมงวันก่อนจาก Google Calendar ยังทำงานตามเดิม ใช้เป็นตัวสำรองได้</p>
+    </section>
+
+    <section class="block">
+      <p class="label">สำรองข้อมูล</p>
+      <div class="row-gap">
+        <button class="ghost" id="btn-export">บันทึกเป็นไฟล์</button>
+        <label class="ghost file-btn">เอาไฟล์มาใส่<input type="file" id="file-import" accept="application/json"></label>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="เมนู">
+    <button data-tab="day" class="on"><svg viewBox="0 0 24 24"><path d="M5 7h14v12H5zM9 7V5h6v2M8.5 12.5l2.2 2.2 4.8-4.8"/></svg>เตรียมของ</button>
+    <button data-tab="lists"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>ลิสต์</button>
+    <button data-tab="settings"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4"/></svg>เตือน</button>
+  </nav>
+
+  <dialog id="editor">
+    <form method="dialog" id="editor-form">
+      <header class="sheet-head">
+        <h2 id="editor-title">ลิสต์ใหม่</h2>
+        <button value="cancel" class="ghost" formnovalidate>ปิด</button>
+      </header>
+      <label class="field">ชื่อ
+        <input name="name" required maxlength="40" placeholder="เช่น ไปโรงเรียน, ค่ายลูกเสือ">
+      </label>
+      <label class="field">ของที่ต้องเอาไป <span class="hint">บรรทัดละหนึ่งชิ้น</span>
+        <textarea name="items" rows="9" required placeholder="น้ำเปล่า&#10;ร่ม&#10;สายชาร์จ"></textarea>
+      </label>
+      <div class="field-row">
+        <label class="field">วันแรก
+          <input type="date" name="start" required>
+        </label>
+        <label class="field">ซ้ำ
+          <select name="repeat">
+            <option value="NONE">วันเดียว</option>
+            <option value="WEEKDAYS">จันทร์–ศุกร์</option>
+            <option value="DAILY">ทุกวัน</option>
+            <option value="WEEKLY">ทุกสัปดาห์</option>
+          </select>
+        </label>
+      </div>
+      <label class="field" id="until-field">ถึงวันที่ <span class="hint">เว้นว่างได้</span>
+        <input type="date" name="until">
+      </label>
+      <footer class="sheet-foot">
+        <button type="button" class="danger" id="btn-delete-list">ลบลิสต์นี้</button>
+        <button value="save" class="solid">บันทึก</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
