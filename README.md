@@ -31,6 +31,19 @@ Life Planner is a static web page (plain HTML, CSS and JavaScript, no build step
 
 Before you sign in, the page shows sample data (demo mode).
 
+## Packlist: ของต้องเอาไป (phone app)
+
+**Live:** https://methasit-p.github.io/life-planner/packlist/
+
+A separate, installable phone app (PWA) for the things to bring each day, matching the `🎒 เตรียมของ: …` events made by `/packlist`.
+
+- Tick items off as they go in the bag; each day starts fresh. A 7-day strip shows which days have lists (green dot = fully packed).
+- Lists repeat once, daily, Mon–Fri or weekly, with an optional end date. "วันนี้ไม่ต้องไป" skips a list on a holiday so it won't nag.
+- Reminders at times you pick (default 20:00 for tomorrow, 06:30 for today) only fire while something is still unticked.
+- Works offline. Data lives in the phone's browser only; use Backup in the เตือน tab to save or restore a file.
+
+On Android: open the link in Chrome → ⋮ → **Add to Home screen**, allow notifications in the เตือน tab, and set Chrome's battery use to Unrestricted. Background reminders use Chrome's periodic background sync, so Android picks the exact moment and they can arrive a little late; the Google Calendar reminder (14:00 the day before) stays as a backup.
+
 ## One-time setup: create a Google client ID (about 5 minutes)
 
 A static site cannot hold a secret, so the app uses Google's browser sign-in (Google Identity Services). It needs a public **client ID**, which you create once:

@@ -1,0 +1,84 @@
+name: Packlist APK
+
+on:
+  push:
+    paths:
+      - "packlist/**"
+      - "packlist-app/**"
+      - ".github/workflows/packlist-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: packlist-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packlist-app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: packlist-app/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install
+        run: npm ci
+
+      - name: Copy web app into the Android project
+        run: |
+          ./sync-web.sh
+          npx cap sync android
+
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.PACKLIST_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.PACKLIST_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/packlist.jks"
+            echo "PACKLIST_KEYSTORE=$RUNNER_TEMP/packlist.jks" >> "$GITHUB_ENV"
+            echo "PACKLIST_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          else
+            # The repo's own key (see packlist-app/signing/README.md).
+            echo "PACKLIST_KEYSTORE=$GITHUB_WORKSPACE/packlist-app/signing/packlist.jks" >> "$GITHUB_ENV"
+            echo "PACKLIST_KEYSTORE_PASSWORD=packlist-signing" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build APK
+        working-directory: packlist-app/android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/packlist.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packlist-apk
+          path: packlist.apk
+
+      - name: Publish as the "packlist-latest" release
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete packlist-latest --yes --cleanup-tag || true
+          gh release create packlist-latest packlist.apk \
+            --target "$GITHUB_SHA" \
+            --title "ของต้องเอาไป (Android) build ${{ github.run_number }}" \
+            --notes "ดาวน์โหลด packlist.apk แล้วเปิดในมือถือเพื่อติดตั้ง Built from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}."
