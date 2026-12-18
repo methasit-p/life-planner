@@ -1,0 +1,9 @@
+{
+  "appId": "io.github.methasitp.packlist",
+  "appName": "ของต้องเอาไป",
+  "webDir": "www",
+  "android": { "backgroundColor": "#f3eee3" },
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_tick", "iconColor": "#2e5b3c" }
+  }
+}

@@ -4,6 +4,10 @@
   const STATE_URL = "./__state.json";
   const SENT_URL = "./__sent.json";
   const $ = (id) => document.getElementById(id);
+  // Inside the Android app (APK) we hand reminders to Android's own alarm system.
+  const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+  const LN = !NATIVE ? null : window.capacitorLocalNotifications ? capacitorLocalNotifications.LocalNotifications : Capacitor.Plugins.LocalNotifications;
+  document.documentElement.classList.toggle("native", NATIVE);
 
   // ---------- state
 
@@ -38,7 +42,7 @@
     for (const k of Object.keys(state.skips)) if (k < cutoff) delete state.skips[k];
     localStorage.setItem(KEY, JSON.stringify(state));
     mirror();
-    scheduleTimers();
+    if (NATIVE) scheduleNative(); else scheduleTimers();
   }
 
   // The service worker can't read localStorage, so hand it a copy.
@@ -302,9 +306,15 @@
     renderSettings();
   };
 
-  function renderPerm() {
+  async function renderPerm() {
     const st = $("perm-state");
     const btn = $("btn-perm");
+    if (NATIVE) {
+      const p = (await LN.checkPermissions()).display;
+      st.textContent = p === "granted" ? "เปิดแล้ว" : p === "denied" ? "ถูกปิดไว้ ไปเปิดในตั้งค่าแอป" : "ยังไม่ได้เปิด";
+      btn.hidden = p === "granted";
+      return;
+    }
     if (!("Notification" in window)) { st.textContent = "เบราว์เซอร์นี้ส่งแจ้งเตือนไม่ได้"; btn.hidden = true; return; }
     const p = Notification.permission;
     st.textContent = p === "granted" ? "เปิดแล้ว" : p === "denied" ? "ถูกปิดไว้ ไปเปิดในตั้งค่าเว็บไซต์ของ Chrome" : "ยังไม่ได้เปิด";
@@ -312,18 +322,36 @@
   }
 
   $("btn-perm").onclick = async () => {
+    if (NATIVE) {
+      await LN.requestPermissions();
+      await renderPerm();
+      scheduleNative();
+      return;
+    }
     await Notification.requestPermission();
     renderPerm();
     if (Notification.permission === "granted") { await registerPeriodic(); toast("เปิดแจ้งเตือนแล้ว"); }
   };
 
   $("btn-test").onclick = async () => {
+    if (NATIVE) {
+      const n = C.buildNotice(state, { target: "tomorrow" }, C.today()) || { title: "ทดสอบ", body: "พรุ่งนี้ยังไม่มีอะไรต้องเตรียม", day: C.today() };
+      await LN.schedule({ notifications: [nativeNotice(1, n, new Date(Date.now() + 3000))] });
+      toast("อีก 3 วินาทีจะเด้ง");
+      return;
+    }
     if (!("Notification" in window) || Notification.permission !== "granted") { toast("เปิดแจ้งเตือนก่อน"); return; }
     const n = C.buildNotice(state, { target: "tomorrow" }, C.today()) || C.buildNotice(state, { target: "today" }, C.today());
     await notify(n || { title: "ทดสอบ", body: "พรุ่งนี้ยังไม่มีอะไรต้องเตรียม", tag: "packlist-test", day: C.today() });
   };
 
-  $("btn-export").onclick = () => {
+  $("btn-export").onclick = async () => {
+    if (NATIVE) {
+      // No downloads folder inside the app: put the backup on the clipboard instead.
+      try { await navigator.clipboard.writeText(JSON.stringify(state)); toast("คัดลอกข้อมูลแล้ว วางเก็บไว้ในโน้ตได้"); }
+      catch (e) { toast("คัดลอกไม่ได้"); }
+      return;
+    }
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }));
     a.download = `packlist-${C.today()}.json`;
@@ -388,6 +416,42 @@
     }
   }
 
+  // ---------- native (APK) reminders
+
+  function nativeNotice(id, n, at) {
+    return {
+      id, title: n.title, body: n.body, channelId: "packlist",
+      schedule: { at, allowWhileIdle: true },
+      extra: { day: n.day },
+    };
+  }
+
+  let nativeTimer;
+  function scheduleNative() {
+    clearTimeout(nativeTimer);
+    nativeTimer = setTimeout(async () => {
+      try {
+        const pend = await LN.getPending();
+        if (pend.notifications.length) await LN.cancel({ notifications: pend.notifications.map((x) => ({ id: x.id })) });
+        const now = new Date();
+        const out = [];
+        // Three weeks ahead; every app open pushes the window forward again.
+        for (let i = 0; i < 21; i++) {
+          const day = C.addDays(C.today(), i);
+          state.reminders.forEach((r, k) => {
+            const [h, m] = r.time.split(":").map(Number);
+            const at = C.fromIso(day);
+            at.setHours(h, m, 0, 0);
+            if (at <= now) return;
+            const n = C.buildNotice(state, r, day);
+            if (n) out.push(nativeNotice(Number(day.replace(/-/g, "").slice(2)) * 10 + k, n, at));
+          });
+        }
+        if (out.length) await LN.schedule({ notifications: out });
+      } catch (e) { console.error("schedule failed", e); }
+    }, 300);
+  }
+
   // If the phone was asleep when a reminder was due, say it late rather than never.
   function catchUp() {
     for (const d of C.dueReminders(state, new Date(), 120)) fire(d.reminder, d.firedOn, d.key);
@@ -435,11 +499,20 @@
     state = load();
     if (C.today() !== lastDay) { lastDay = C.today(); selected = new Date().getHours() >= 12 ? C.addDays(lastDay, 1) : lastDay; }
     renderDay();
+    if (NATIVE) { scheduleNative(); return; }
     scheduleTimers();
     catchUp();
   });
 
-  if ("serviceWorker" in navigator) {
+  if (NATIVE) {
+    LN.createChannel({ id: "packlist", name: "เตือนเตรียมของ", importance: 4, vibration: true }).catch(() => {});
+    LN.addListener("localNotificationActionPerformed", (e) => {
+      const day = e.notification && e.notification.extra && e.notification.extra.day;
+      if (day) selected = day;
+      showTab("day");
+    });
+    LN.checkPermissions().then((p) => { if (p.display !== "granted") LN.requestPermissions().then(scheduleNative); });
+  } else if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").then(() => {
       if ("Notification" in window && Notification.permission === "granted") registerPeriodic();
     }).catch(() => {});
@@ -451,6 +524,6 @@
   if (!localStorage.getItem(KEY)) localStorage.setItem(KEY, JSON.stringify(state));
   mirror();
   showTab("day");
-  scheduleTimers();
-  catchUp();
+  if (NATIVE) scheduleNative();
+  else { scheduleTimers(); catchUp(); }
 })();
