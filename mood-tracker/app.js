@@ -2,7 +2,10 @@
   const L = window.Mood;
   const $ = id => document.getElementById(id);
   const STORE = 'mood-tracker-v1';
-  const NAMES = { happy: 'happy', soso: 'so so', bored: 'bored', sad: 'sad' };
+  const NAMES = {
+    happy: 'มีความสุข', proud: 'ภูมิใจ', excited: 'ตื่นเต้น', soso: 'เฉยๆ', bored: 'เบื่อหน่าย', stressed: 'เครียด',
+    angry: 'โกรธ', anxious: 'กังวล', disappointed: 'ผิดหวัง', sad: 'เสียใจ', lonely: 'เหงา', confused: 'สับสน',
+  };
   const SLOT_NAMES = { wake: 'ตื่นนอน', mid: 'กลางวัน', bed: 'ก่อนนอน' };
   const MONTHS = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
   const WEEKDAYS = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
@@ -11,6 +14,7 @@
   let today = L.dayKey(new Date());
   let year = +today.slice(0, 4);
   let open = null;
+  let slot = 'wake';
   let focusKey = today;
 
   function load() {
@@ -26,10 +30,18 @@
 
   // ---------- drawing ----------
   const FACES = {
-    happy: '<path d="M33 49q5-7 10 0M57 49q5-7 10 0"/><path d="M43 63q7 8 14 0"/>',
-    soso: '<circle class="dot" cx="38" cy="48" r="3"/><circle class="dot" cx="62" cy="48" r="3"/><path d="M44 65h12"/>',
-    bored: '<path d="M32 46h12M56 46h12"/><path d="M35 46a3.5 3.5 0 0 0 7 0M59 46a3.5 3.5 0 0 0 7 0" class="dot"/><path d="M45 66q6-3 11 1"/>',
-    sad: '<path d="M33 46q5 5 10 1M57 47q5 4 10-1"/><path d="M44 67q6-6 12 0"/><path class="tear" d="M66 53q5 7 0 9q-5-2 0-9z"/>',
+    happy: '<path d="M32 49q6-8 12 0M56 49q6-8 12 0"/><path class="mouth" d="M41 62h18q-2 11-9 11t-9-11z"/>',
+    proud: '<path d="M32 45q6 7 12 0M56 45q6 7 12 0"/><path d="M41 62q9 10 18 0"/><path class="star" d="M78 30l2.6 6 6.4.6-4.8 4.3 1.4 6.3-5.6-3.3-5.6 3.3 1.4-6.3-4.8-4.3 6.400-.6z"/>',
+    excited: '<circle class="dot" cx="37" cy="46" r="6"/><circle class="dot" cx="63" cy="46" r="6"/><circle class="shine" cx="39" cy="44" r="2"/><circle class="shine" cx="65" cy="44" r="2"/><path d="M31 34q5-4 10-1M59 33q5-3 10 1"/><ellipse class="mouth" cx="50" cy="67" rx="5" ry="6"/>',
+    soso: '<circle class="dot" cx="38" cy="48" r="3"/><circle class="dot" cx="62" cy="48" r="3"/><path d="M44 66h12"/>',
+    bored: '<path d="M31 44h13M56 44h13"/><path d="M36 44a4 4 0 0 0 8 0M61 44a4 4 0 0 0 8 0" class="dot"/><path d="M45 67q6-3 11 0"/>',
+    stressed: '<path d="M32 38l11 4M68 38l-11 4"/><circle class="dot" cx="38" cy="49" r="3"/><circle class="dot" cx="62" cy="49" r="3"/><path d="M41 67l4-3 4 3 4-3 4 3 3-3"/>',
+    angry: '<path d="M30 38l14 8M70 38l-14 8" stroke-width="4"/><circle class="dot" cx="39" cy="50" r="3"/><circle class="dot" cx="61" cy="50" r="3"/><path d="M42 70q8-9 16 0"/><path class="vein" d="M70 22q1 5-4 5M75 22q0 5 5 5M70 36q0-5-4-5M75 36q0-5 5-5"/>',
+    anxious: '<path d="M33 43l9 5-9 5M67 43l-9 5 9 5"/><path class="mouth" d="M42 70q8-11 16 0z"/><path class="tear" d="M80 34q6 9 0 11q-6-2 0-11zM19 42q5 7 0 9q-5-2 0-9z"/>',
+    disappointed: '<path d="M32 51q6 3 12-3M68 51q-6 3-12-3"/><path d="M33 41l9-4M67 41l-9-4"/><path d="M44 68q6-3 12 0"/>',
+    sad: '<path d="M32 42l10-5M68 42l-10-5"/><circle class="dot" cx="38" cy="49" r="3"/><circle class="dot" cx="62" cy="49" r="3"/><path d="M43 69q7-8 14 0"/><path class="tear" d="M69 52q6 9 0 11q-6-2 0-11z"/>',
+    lonely: '<circle class="dot" cx="37" cy="48" r="5"/><circle class="dot" cx="61" cy="48" r="5"/><circle class="shine" cx="35" cy="50" r="2"/><circle class="shine" cx="59" cy="50" r="2"/><path d="M31 39l8-3M67 39l-8-3"/><path d="M47 68q3-2 6 0"/>',
+    confused: '<path d="M33 43l9 9M42 43l-9 9M58 43l9 9M67 43l-9 9"/><path d="M40 67q3.5-4 7 0t7 0t6 0"/>',
   };
   const head = mood => `
     <circle class="fur" cx="24" cy="25" r="13"/><circle class="fur" cx="76" cy="25" r="13"/>
@@ -40,6 +52,7 @@
     <circle class="cheek" cx="24" cy="60" r="5.5"/><circle class="cheek" cx="76" cy="60" r="5.5"/>
     <g class="face">${FACES[mood]}</g>`;
   const face = mood => `<svg viewBox="4 8 92 84" aria-hidden="true">${head(mood)}</svg>`;
+  const badge = mood => `<span class="badge ${mood || ''}">${mood ? face(mood) : ''}</span>`;
   const bigBear = mood => `<svg viewBox="0 0 150 112">
     <path class="cloud" d="M14 112q-16-2-10-15q5-10 17-6q5-13 20-9h70q14-5 20 8q14-3 17 8q2 12-12 14z"/>
     <g transform="translate(28 0)">${head(mood)}
@@ -68,7 +81,7 @@
     const day = days[today] || {};
     $('today').innerHTML = `<h2>วันนี้</h2><div class="today-slots">${L.SLOTS.map(s => `
       <button data-slot="${s}" class="${s === now ? 'now' : ''}" aria-label="${SLOT_NAMES[s]} ${day[s] ? NAMES[day[s]] : 'ยังไม่บันทึก'}">
-        <span class="badge ${day[s] || ''}">${day[s] ? face(day[s]) : ''}</span>
+        ${badge(day[s])}
         <span>${SLOT_NAMES[s]}</span>
       </button>`).join('')}</div>`;
   }
@@ -91,7 +104,7 @@
 
   function renderLegend() {
     const c = L.counts(days, `${year}-`);
-    $('legend').innerHTML = L.MOODS.map(m => `<li><span class="face-sm">${face(m)}</span><i class="${m}"></i>${NAMES[m]}<b>${c[m]} วัน</b></li>`).join('');
+    $('legend').innerHTML = L.MOODS.map(m => `<li>${badge(m)}<span>${NAMES[m]}<b>${c[m]} วัน</b></span></li>`).join('');
   }
 
   function renderRange() {
@@ -108,7 +121,7 @@
     $('bars').innerHTML = L.SLOTS.map(s => {
       const c = L.counts(days, prefix, s);
       const total = L.MOODS.reduce((n, x) => n + c[x], 0);
-      const label = total ? L.MOODS.filter(x => c[x]).map(x => `${NAMES[x]} ${c[x]}`).join(', ') : 'ยังไม่มีบันทึก';
+      const label = total ? L.MOODS.filter(x => c[x]).sort((a, b) => c[b] - c[a]).slice(0, 3).map(x => `${NAMES[x]} ${c[x]}`).join(', ') : 'ยังไม่มีบันทึก';
       return `<div class="bar-row"><span>${SLOT_NAMES[s]}</span><div><div class="bar" aria-hidden="true">${
         L.MOODS.filter(x => c[x]).map(x => `<i class="${x}" style="flex:${c[x]}"></i>`).join('')
       }</div><small>${label}</small></div></div>`;
@@ -124,19 +137,23 @@
     const day = days[open] || {};
     $('dayTitle').textContent = longDate(open);
     $('nextDay').disabled = open >= today;
-    $('slots').innerHTML = L.SLOTS.map(s => `<fieldset><legend>${SLOT_NAMES[s]}</legend><div class="choices">${
-      L.MOODS.map(m => `<button data-slot="${s}" data-mood="${m}" class="${m}" aria-pressed="${day[s] === m}">${face(m)}<span>${NAMES[m]}</span></button>`).join('')
-    }</div></fieldset>`).join('');
+    $('slots').innerHTML = L.SLOTS.map(s => `<button data-slot="${s}" aria-pressed="${s === slot}" aria-label="${SLOT_NAMES[s]} ${day[s] ? NAMES[day[s]] : 'ยังไม่บันทึก'}">
+      ${badge(day[s])}<span>${SLOT_NAMES[s]}</span></button>`).join('');
+    $('moods').setAttribute('aria-label', `อารมณ์ช่วง${SLOT_NAMES[slot]}`);
+    $('moods').innerHTML = L.MOODS.map(m => `<button data-mood="${m}" aria-pressed="${day[slot] === m}">${badge(m)}<span>${NAMES[m]}</span></button>`).join('');
+    // Only the day's own moods make sense as its colour; nothing to choose when there is just one.
     const auto = L.autoMood(day);
+    const options = L.MOODS.filter(m => m === day.cover || L.SLOTS.some(s => day[s] === m));
+    $('coverRow').hidden = options.length < 2;
     $('cover').innerHTML = `<button data-cover="" class="auto" aria-pressed="${!day.cover}"><i class="${auto || ''}"></i>อัตโนมัติ</button>` +
-      L.MOODS.map(m => `<button data-cover="${m}" aria-pressed="${day.cover === m}" aria-label="${NAMES[m]}"><i class="${m}"></i></button>`).join('');
+      options.map(m => `<button data-cover="${m}" aria-pressed="${day.cover === m}" aria-label="${NAMES[m]}"><i class="${m}"></i></button>`).join('');
   }
-  function openDay(k, slot) {
+  function openDay(k, at) {
     open = k;
+    slot = at || (k === today ? L.currentSlot(new Date()) : L.SLOTS.find(s => !(days[k] || {})[s]) || 'wake');
     renderDay();
     $('note').value = (days[k] || {}).note || '';
     if (!$('day').open) $('day').showModal();
-    if (slot) $('slots').querySelector(`[data-slot="${slot}"]`).focus({ focusVisible: false });
   }
   function change(patch) {
     const day = L.cleanDay({ ...days[open], ...patch });
@@ -154,8 +171,14 @@
   $('slots').onclick = e => {
     const b = e.target.closest('button');
     if (!b) return;
-    const { slot, mood } = b.dataset;
-    press({ [slot]: (days[open] || {})[slot] === mood ? undefined : mood }, `[data-slot="${slot}"][data-mood="${mood}"]`);
+    slot = b.dataset.slot;
+    press({}, `[data-slot="${slot}"]`);
+  };
+  $('moods').onclick = e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const { mood } = b.dataset;
+    press({ [slot]: (days[open] || {})[slot] === mood ? undefined : mood }, `[data-mood="${mood}"]`);
   };
   $('cover').onclick = e => {
     const b = e.target.closest('button');

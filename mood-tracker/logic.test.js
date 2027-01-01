@@ -36,3 +36,7 @@ test('reminders skip logged and past check-ins, and late-night ones follow their
   s.reminders.mid.on = false;
   eq(L.upcoming(now, {}, s, 1).map(r => r.slot), ['bed']);
 });
+test('entries saved by the first version (four moods) still load', () => {
+  const old = { '2027-01-01': { wake: 'happy', mid: 'soso', bed: 'bored', cover: 'sad', note: 'x' } };
+  eq(L.cleanDays(old), old);
+});

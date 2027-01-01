@@ -68,11 +68,12 @@
       <h2 id="dayTitle"></h2>
       <button id="nextDay" aria-label="วันถัดไป">›</button>
     </div>
-    <div id="slots"></div>
+    <div id="slots" class="slots" role="group" aria-label="ช่วงของวัน"></div>
+    <div id="moods" class="moods" role="group"></div>
     <label class="note">โน้ตของวัน
       <textarea id="note" rows="2" maxlength="500" placeholder="ไม่เขียนก็ได้"></textarea>
     </label>
-    <div class="cover">
+    <div id="coverRow" class="cover">
       <span id="coverLabel">สีในตาราง</span>
       <div id="cover" role="group" aria-labelledby="coverLabel"></div>
     </div>

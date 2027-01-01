@@ -1,6 +1,7 @@
 // Pure date, colour and data rules. No DOM here, so Node can test it.
 (function (root) {
-  const MOODS = ['happy', 'soso', 'bored', 'sad'];
+  // Ids are stored in people's saved entries and backups: add to this list, never rename or remove.
+  const MOODS = ['happy', 'proud', 'excited', 'soso', 'bored', 'stressed', 'angry', 'anxious', 'disappointed', 'sad', 'lonely', 'confused'];
   const SLOTS = ['wake', 'mid', 'bed'];
   const pad = n => String(n).padStart(2, '0');
   const key = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
