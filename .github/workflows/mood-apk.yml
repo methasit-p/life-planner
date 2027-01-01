@@ -34,6 +34,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
+          cache-dependency-path: |
+            mood-app/android/**/*.gradle
+            mood-app/android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Install
         run: npm ci
@@ -64,6 +68,11 @@ jobs:
           VERSION_CODE: ${{ github.run_number }}
         run: |
           chmod +x gradlew
+          # Maven Central sometimes answers 429 to shared runners, so fetch dependencies with a pause between tries.
+          for wait in 45 90 0; do
+            ./gradlew --no-daemon :app:dependencies --configuration releaseRuntimeClasspath > /dev/null && break
+            sleep $wait
+          done
           ./gradlew --no-daemon assembleRelease
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/mood.apk"
 
