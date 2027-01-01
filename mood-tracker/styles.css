@@ -114,6 +114,6 @@ input[type=time]:disabled { opacity: .45; }
 .lock .bear { margin: 0 0 14px; }
 .lock .done { max-width: 260px; }
 #lockStatus { min-height: 24px; margin: 14px 0 0; font-size: 14px; font-weight: 400; }
-.locked main { visibility: hidden; }
+.locked main, .locked dialog { visibility: hidden; }
 .locked { overflow: hidden; }
 [hidden] { display: none !important; }

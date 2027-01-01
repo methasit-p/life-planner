@@ -1,13 +1,17 @@
 mkdir -p smoke
 P=io.github.methasitp.mood
-shot() { adb exec-out screencap -p > /tmp/s.png; python3 -m pip -q install pillow >/dev/null 2>&1; python3 -c "from PIL import Image;i=Image.open('/tmp/s.png').convert('RGB');i.thumbnail((400,900));i.save('smoke/$1.png')"; }
+python3 -m pip -q install pillow
+shot() { echo "STEP $1 top=$(adb shell dumpsys activity activities | grep -m1 topResumedActivity)"; adb exec-out screencap -p > /tmp/s.png; python3 -c "from PIL import Image;i=Image.open('/tmp/s.png').convert('RGB');i.thumbnail((400,900));i.save('smoke/$1.png')" 2>/dev/null || echo "no picture (secure screen)"; }
+open() { adb shell am start -W -n $P/.MainActivity >/dev/null; }
+adb root; sleep 3
 adb shell locksettings set-pin 1111
 adb install mood.apk
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
-adb logcat -c
-adb shell am start -W -n $P/.MainActivity; sleep 15; shot 1-prompt
+open; sleep 15; shot 1-prompt
 adb shell input text 1111; adb shell input keyevent 66; sleep 5; shot 2-open
-echo "ALARMS"; adb shell dumpsys alarm | grep -c "$P"; adb shell dumpsys alarm | grep -A3 "RTC_WAKEUP.*$P" | head -12
-adb shell input keyevent 3; sleep 35; adb shell am start -W -n $P/.MainActivity; sleep 5; shot 3-relock
-adb shell input keyevent 4; sleep 3; shot 4-cancelled
-echo "LOG"; adb logcat -d | grep -E "Capacitor|AndroidRuntime|chromium" | grep -iE "error|fatal|exception|console" | head -30
+adb shell input keyevent 3; sleep 8; open; sleep 4; shot 3-short-trip
+adb shell input keyevent 3; sleep 45; open; sleep 5; shot 4-relock
+adb shell input keyevent 4; sleep 3; shot 5-cancelled
+adb shell input keyevent 3; adb shell settings put global auto_time 0; adb shell date 010112292027.55; sleep 15
+echo "NOTIFICATION"; adb shell dumpsys notification --noredact | grep -A25 "pkg=$P" | grep -E "android.title|android.text=|channel=" | head
+adb shell cmd statusbar expand-notifications; sleep 3; shot 6-notification

@@ -16,7 +16,8 @@
   const store = () => localStorage.setItem(STORE, JSON.stringify(settings));
 
   // ---------- lock ----------
-  let locked = false, asking = false, leftAt = null, pending = null;
+  let locked = false, asking = false, covered = false, pending = null;
+  let lastSeen = Date.now();
 
   function cover(on) {
     document.documentElement.classList.toggle('locked', on);
@@ -29,8 +30,8 @@
     unlock();
   }
   function opened() {
-    locked = false;
-    leftAt = null;
+    locked = covered = false;
+    lastSeen = Date.now();
     cover(false);
     if (pending) { App.openDay(pending.day, pending.slot); pending = null; }
   }
@@ -51,15 +52,23 @@
   }
   $('unlock').onclick = unlock;
 
+  // Time away is measured from the last moment the page was on screen, not from the pause event:
+  // Android can freeze the page before that event is handled and deliver it late.
+  function checkAway() {
+    if (locked || asking || document.hidden) return;
+    if (settings.lock && Date.now() - lastSeen > GRACE) return lock();
+    lastSeen = Date.now();
+    if (covered) opened();
+  }
+  setInterval(checkAway, 5000);
+  document.addEventListener('visibilitychange', checkAway);
   Phone.addListener('pause', () => {
     if (!settings.lock || asking || locked) return;
-    leftAt = Date.now();
+    covered = true;
     cover(true);   // nothing readable if the phone is handed over mid-switch
   });
   Phone.addListener('resume', () => {
-    if (!locked && leftAt) {
-      if (Date.now() - leftAt > GRACE) lock(); else opened();
-    }
+    checkAway();
     schedule();
     showPermission();
   });
@@ -97,7 +106,7 @@
   Notify.addListener('localNotificationActionPerformed', e => {
     const to = e.notification && e.notification.extra;
     if (!to || !to.day) return;
-    if (locked || leftAt || asking) pending = to; else App.openDay(to.day, to.slot);
+    if (locked || covered || asking) pending = to; else App.openDay(to.day, to.slot);
   });
   document.addEventListener('mood:saved', schedule);
 
