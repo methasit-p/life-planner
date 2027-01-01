@@ -1,0 +1,107 @@
+name: Mood Tracker APK
+
+on:
+  push:
+    paths:
+      - "mood-tracker/**"
+      - "mood-app/**"
+      - ".github/workflows/mood-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mood-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mood-app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mood-app/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install
+        run: npm ci
+
+      - name: Copy web app into the Android project
+        run: |
+          ./sync-web.sh
+          npx cap sync android
+
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.MOOD_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.MOOD_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/mood.jks"
+            echo "MOOD_KEYSTORE=$RUNNER_TEMP/mood.jks" >> "$GITHUB_ENV"
+            echo "MOOD_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          else
+            # The repo's own key (see mood-app/signing/README.md).
+            echo "MOOD_KEYSTORE=$GITHUB_WORKSPACE/mood-app/signing/mood.jks" >> "$GITHUB_ENV"
+            echo "MOOD_KEYSTORE_PASSWORD=mood-signing" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build APK
+        working-directory: mood-app/android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/mood.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mood-apk
+          path: mood.apk
+
+      - name: Publish as the "mood-latest" release
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete mood-latest --yes --cleanup-tag || true
+          gh release create mood-latest mood.apk \
+            --target "$GITHUB_SHA" \
+            --title "Mood Tracker (Android) build ${{ github.run_number }}" \
+            --notes "ดาวน์โหลด mood.apk แล้วเปิดในมือถือเพื่อติดตั้ง Built from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}."
+
+  smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: mood-apk }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          script: sh mood-app/smoke.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: smoke, path: smoke }
+      - if: always()
+        run: for f in smoke/*.png; do echo "IMG $f"; python3 -c "import sys,base64;print(base64.b64encode(open(sys.argv[1],'rb').read()).decode())" "$f"; done

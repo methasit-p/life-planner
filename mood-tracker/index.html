@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mood Tracker</title>
+  <meta name="description" content="บันทึกอารมณ์วันละ 3 ช่วง ดูได้ทั้งปี">
+  <meta name="theme-color" content="#cdebf5">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <header>
+      <div class="title">
+        <h1>mood<br>tracker</h1>
+        <div class="year">
+          <button id="prevYear" aria-label="ปีก่อนหน้า">‹</button>
+          <span id="yearLabel" aria-live="polite"></span>
+          <button id="nextYear" aria-label="ปีถัดไป">›</button>
+        </div>
+      </div>
+      <div id="bear" class="bear" aria-hidden="true"></div>
+    </header>
+
+    <section id="today" class="today" aria-label="วันนี้"></section>
+
+    <section class="sheet" aria-label="ตารางทั้งปี">
+      <div id="grid" class="grid"></div>
+      <ul id="legend" class="legend"></ul>
+    </section>
+
+    <section class="sheet summary">
+      <div class="summary-head">
+        <h2>สรุปตามช่วงเวลา</h2>
+        <select id="range" aria-label="ช่วงที่สรุป"></select>
+      </div>
+      <div id="bars"></div>
+    </section>
+
+    <section id="settings" class="sheet settings" hidden>
+      <h2>เตือนให้บันทึก</h2>
+      <div id="reminders"></div>
+      <p id="permission" class="hint" hidden>มือถือยังไม่อนุญาตให้แอปนี้แจ้งเตือน <button id="askPermission" class="link">อนุญาต</button></p>
+      <button id="testReminder" class="link">ลองแจ้งเตือนตอนนี้</button>
+      <h2 class="next">ล็อกแอป</h2>
+      <label class="switch"><input type="checkbox" id="lockToggle"><span>ปลดล็อกด้วยลายนิ้วมือ หรือรหัสล็อกหน้าจอของมือถือ</span></label>
+      <p id="lockHint" class="hint" hidden>มือถือเครื่องนี้ยังไม่ได้ตั้งล็อกหน้าจอ แอปจะล็อกได้หลังจากตั้งแล้ว</p>
+    </section>
+
+    <section class="backup">
+      <p id="webOnly">การแจ้งเตือนและการล็อกด้วยลายนิ้วมือใช้ได้ใน<a href="https://github.com/methasit-p/life-planner/releases/download/mood-latest/mood.apk">แอป Android</a></p>
+      <p>ข้อมูลอยู่ในเครื่องนี้เท่านั้น ถ้าลบแอป ล้างข้อมูลเบราว์เซอร์ หรือเปลี่ยนมือถือ ข้อมูลจะหาย ควรสำรองไว้เป็นระยะ</p>
+      <div class="row">
+        <button id="exportBtn">สำรองข้อมูล</button>
+        <button id="importBtn">นำไฟล์สำรองเข้า</button>
+        <input id="importFile" type="file" accept="application/json,.json" hidden>
+      </div>
+      <p id="status" role="status"></p>
+    </section>
+  </main>
+
+  <dialog id="day" aria-labelledby="dayTitle">
+    <div class="day-head">
+      <button id="prevDay" aria-label="วันก่อนหน้า">‹</button>
+      <h2 id="dayTitle"></h2>
+      <button id="nextDay" aria-label="วันถัดไป">›</button>
+    </div>
+    <div id="slots"></div>
+    <label class="note">โน้ตของวัน
+      <textarea id="note" rows="2" maxlength="500" placeholder="ไม่เขียนก็ได้"></textarea>
+    </label>
+    <div class="cover">
+      <span id="coverLabel">สีในตาราง</span>
+      <div id="cover" role="group" aria-labelledby="coverLabel"></div>
+    </div>
+    <button id="closeDay" class="done">เสร็จแล้ว</button>
+  </dialog>
+
+  <div id="lock" class="lock" hidden>
+    <div id="lockBear" class="bear" aria-hidden="true"></div>
+    <p>แอปล็อกอยู่</p>
+    <button id="unlock" class="done">ปลดล็อก</button>
+    <p id="lockStatus" role="status"></p>
+  </div>
+
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
+  <script src="native.js"></script>
+</body>
+</html>

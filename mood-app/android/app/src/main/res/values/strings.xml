@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Mood Tracker</string>
+    <string name="title_activity_main">Mood Tracker</string>
+    <string name="package_name">io.github.methasitp.mood</string>
+    <string name="custom_url_scheme">io.github.methasitp.mood</string>
+</resources>
